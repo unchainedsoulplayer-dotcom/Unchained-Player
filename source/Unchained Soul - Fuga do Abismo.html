@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#080d0e">
+  <title>Unchained Soul — Fuga do Abismo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #080d0e;
+      --panel: rgba(15, 21, 22, .95);
+      --line: rgba(157, 181, 181, .15);
+      --muted: #92a1a5;
+      --teal: #64c8bc;
+      --orange: #e96824;
+      --cream: #f3efe6;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--ink);
+      color: var(--cream);
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: var(--ink); overscroll-behavior: none; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    #world { position: fixed; inset: 0; z-index: 0; }
+    #world canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .shade {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(180deg, rgba(5, 10, 11, .26), rgba(5, 10, 11, .16) 38%, rgba(5, 10, 11, .8));
+    }
+    .screen { position: fixed; inset: 0; z-index: 2; display: none; overflow-y: auto; overscroll-behavior: contain; }
+    .screen.active { display: block; }
+    #home-screen { padding: max(24px, env(safe-area-inset-top)) 18px calc(42px + var(--safe-bottom)); }
+    .home-wrap { width: min(100%, 620px); min-height: calc(100dvh - 60px); margin: 0 auto; display: flex; flex-direction: column; }
+    .home-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .eyebrow { color: #b7b2ac; font-size: .73rem; letter-spacing: .34em; line-height: 1.7; }
+    .toggle-row { display: flex; gap: 8px; }
+    .toggle {
+      border: 1px solid rgba(233, 104, 36, .55); color: var(--orange); background: rgba(8, 13, 14, .55);
+      border-radius: 999px; padding: 10px 12px; letter-spacing: .12em; font-size: .68rem; white-space: nowrap;
+    }
+    .toggle[aria-pressed="false"] { opacity: .48; }
+    .hero { text-align: center; padding-top: clamp(24px, 8vh, 80px); }
+    h1, h2, h3, .serif { font-family: Georgia, "Times New Roman", serif; }
+    h1 { margin: 0; font-size: clamp(3.1rem, 14vw, 6.4rem); line-height: .85; letter-spacing: -.055em; text-transform: uppercase; }
+    h1 span { display: block; color: var(--teal); margin-top: 12px; }
+    .hero-sub { color: #4baca4; letter-spacing: .45em; font-size: .8rem; margin: 18px 0 0; }
+    .intro {
+      max-width: 520px; margin: auto auto 22px; padding-top: 28px;
+      color: #c4c6c2; text-align: center; font-size: clamp(1rem, 4.8vw, 1.32rem); line-height: 1.7;
+      text-shadow: 0 2px 12px #000;
+    }
+    .main-button {
+      width: 100%; min-height: 68px; border: 0; border-radius: 999px; color: #17100a;
+      background: linear-gradient(110deg, #f47721, #dc591b); font-family: Georgia, serif;
+      font-size: .96rem; font-weight: 700; letter-spacing: .25em; box-shadow: 0 12px 30px rgba(220, 89, 27, .3);
+    }
+    .main-button:active, .action-button:active, .round-card:active { transform: scale(.985); }
+    .version { margin: 22px 0 0; text-align: center; color: #6a797d; font-size: .75rem; letter-spacing: .35em; }
+    .panel {
+      border: 1px solid var(--line); border-radius: 28px; background: rgba(14, 20, 21, .94);
+      box-shadow: 0 16px 46px rgba(0, 0, 0, .22);
+    }
+    #game-screen { padding: max(14px, env(safe-area-inset-top)) 14px calc(190px + var(--safe-bottom)); }
+    .game-wrap { width: min(100%, 720px); margin: 0 auto; }
+    .status-card { padding: 18px; margin-bottom: 32px; }
+    .status-head { display: flex; align-items: center; gap: 13px; }
+    .avatar {
+      width: 65px; height: 65px; display: grid; place-items: center; flex: 0 0 auto;
+      border: 1px solid rgba(100, 200, 188, .48); border-radius: 20px; background: #142423; font-size: 2rem;
+    }
+    .identity { flex: 1; min-width: 0; }
+    .identity h2 { margin: 0 0 5px; font-size: 1.02rem; letter-spacing: .02em; }
+    .subline { color: var(--muted); font-size: .74rem; letter-spacing: .19em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .souls-pill {
+      color: #60b6ac; border: 1px solid rgba(100, 200, 188, .42); border-radius: 999px;
+      padding: 9px 11px; font-size: .72rem; letter-spacing: .12em; white-space: nowrap;
+    }
+    .stat-strip { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 20px 2px 17px; color: var(--muted); font-size: .8rem; }
+    .stat-strip .orange { color: var(--orange); }
+    .stat-strip .teal { color: var(--teal); }
+    .bar-label { display: flex; justify-content: space-between; color: var(--muted); font-size: .78rem; margin: 10px 0 8px; }
+    .bar { width: 100%; height: 14px; border-radius: 999px; overflow: hidden; background: #030708; }
+    .bar > i { display: block; width: 100%; height: 100%; border-radius: inherit; transition: width .25s ease; }
+    #health-fill, #refuge-health-fill { background: linear-gradient(90deg, #cb2426, #f47721); }
+    #xp-fill { background: linear-gradient(90deg, #268f88, #73d5c6); }
+    .section { margin: 0 0 30px; }
+    .section h2 { margin: 0 0 8px; font-size: 1.72rem; text-transform: uppercase; letter-spacing: .01em; }
+    .section > p { margin: 0 0 18px; color: var(--muted); font-size: .94rem; line-height: 1.6; }
+    .round-list { display: grid; gap: 12px; }
+    .round-card {
+      width: 100%; min-height: 145px; padding: 16px; display: grid; grid-template-columns: 90px minmax(0, 1fr) 58px;
+      gap: 13px; align-items: center; text-align: left; border: 1px solid var(--line); border-radius: 26px;
+      background: rgba(15, 21, 22, .96); transition: transform .12s, opacity .2s, border-color .2s;
+    }
+    .round-card.locked { opacity: .38; filter: saturate(.5); }
+    .round-card.cleared { border-color: rgba(100, 200, 188, .35); }
+    .enemy-icon {
+      width: 82px; height: 82px; display: grid; place-items: center; border: 1px solid var(--line);
+      border-radius: 19px; background: #0a1011; font-size: 2.3rem;
+    }
+    .round-info { min-width: 0; }
+    .round-info strong { display: block; overflow: hidden; color: var(--cream); font: 700 1.05rem Georgia, serif; text-overflow: ellipsis; white-space: nowrap; }
+    .round-info small { display: block; overflow: hidden; margin-top: 5px; color: var(--muted); font-size: .69rem; letter-spacing: .15em; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
+    .enemy-stats { display: flex; justify-content: space-between; gap: 9px; margin-top: 13px; color: var(--muted); font-size: .7rem; }
+    .enemy-stats b { display: block; color: #aab4b4; font-weight: 500; }
+    .enemy-stats em { display: block; margin-top: 2px; color: var(--muted); font-style: normal; letter-spacing: .1em; }
+    .round-arrow {
+      width: 54px; height: 54px; display: grid; place-items: center; justify-self: end; border: 1px solid rgba(233, 104, 36, .65);
+      border-radius: 50%; color: var(--orange); font-size: 2rem;
+    }
+    .locked .round-arrow { border-color: var(--line); color: var(--muted); }
+    .refuge { padding: 19px; margin-top: 34px; }
+    .refuge-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .refuge-head h2 { margin: 0; font-size: 1.42rem; letter-spacing: .18em; }
+    .agility { color: var(--teal); font-size: .72rem; letter-spacing: .13em; white-space: nowrap; }
+    .refuge p { margin: 12px 0 18px; color: var(--muted); line-height: 1.55; }
+    .action-button {
+      width: 100%; min-height: 54px; margin: 6px 0; padding: 0 14px; display: flex; justify-content: space-between; align-items: center;
+      border: 1px solid rgba(151, 174, 174, .1); border-radius: 17px; background: #0b1112; color: #d3d8d5; text-align: left;
+    }
+    .action-button:disabled { opacity: .42; }
+    .action-button span:first-child { color: var(--teal); }
+    .action-button .cost { color: var(--muted); font-size: .84rem; }
+    .restart {
+      display: block; width: 100%; margin: 26px 0 0; border: 0; background: transparent;
+      color: #7c898c; font-size: .75rem; letter-spacing: .38em; padding: 14px;
+    }
+    #fight-hud { position: fixed; inset: 0 0 auto; z-index: 4; display: none; padding: max(12px, env(safe-area-inset-top)) 14px 0; pointer-events: none; }
+    #fight-hud.visible { display: block; }
+    .hud-row { width: min(100%, 700px); margin: 0 auto; display: flex; gap: 10px; align-items: flex-start; }
+    .hud-box { flex: 1; padding: 11px 13px; border: 1px solid var(--line); border-radius: 17px; background: rgba(8, 13, 14, .84); }
+    .hud-box strong { display: block; margin-bottom: 7px; font-family: Georgia, serif; font-size: .85rem; }
+    .hud-box .bar { height: 9px; }
+    .hud-exit { pointer-events: auto; border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; background: rgba(8, 13, 14, .85); }
+    #fight-message { position: fixed; z-index: 3; left: 50%; top: 28%; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 10px 16px; border-radius: 999px; background: rgba(8, 13, 14, .78); color: var(--cream); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    #fight-message.show { opacity: 1; }
+    #touch-controls { position: fixed; z-index: 5; inset: auto 0 calc(17px + var(--safe-bottom)); display: none; justify-content: space-between; align-items: end; padding: 0 18px; pointer-events: none; touch-action: none; }
+    #touch-controls.visible { display: flex; }
+    #move-stick { position: relative; width: 126px; height: 126px; flex: 0 0 126px; border: 2px solid rgba(226, 232, 240, .4); border-radius: 50%; background: rgba(15, 23, 42, .58); pointer-events: auto; touch-action: none; }
+    #move-stick::after { content: "MOVER"; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(226, 232, 240, .48); font-size: .6rem; font-weight: 700; pointer-events: none; }
+    #stick-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border: 2px solid #a9e0d8; border-radius: 50%; background: rgba(43, 148, 135, .76); transform: translate(-50%, -50%); pointer-events: none; }
+    .fight-actions { display: grid; grid-template-columns: repeat(2, 60px); gap: 8px; pointer-events: auto; }
+    .fight-actions button { min-height: 54px; border: 1px solid rgba(100, 200, 188, .42); border-radius: 18px; background: rgba(13, 25, 25, .92); color: #bce7df; font-size: .73rem; font-weight: 700; touch-action: none; }
+    .fight-actions button.attack { grid-column: span 2; min-height: 62px; border-color: rgba(233, 104, 36, .65); background: rgba(126, 46, 22, .88); color: #fff0dc; font-size: .85rem; }
+    .fight-actions button:disabled { opacity: .4; }
+    .upload-wrap { margin-top: 15px; text-align: center; }
+    #character-file { display: none; }
+    .upload-button { border: 1px solid rgba(100, 200, 188, .45); border-radius: 999px; padding: 10px 16px; background: rgba(10, 20, 20, .8); color: #a6d9d2; font-size: .8rem; }
+    .upload-note { display: block; margin-top: 7px; color: #849397; font-size: .68rem; }
+    .character-change { width: 100%; margin-top: 12px; border: 1px solid rgba(100, 200, 188, .2); border-radius: 13px; padding: 9px; background: rgba(10, 20, 20, .5); color: #a6d9d2; font-size: .76rem; }
+    #toast {
+      position: fixed; z-index: 9; left: 50%; bottom: calc(156px + var(--safe-bottom)); transform: translate(-50%, 10px);
+      max-width: 90vw; padding: 11px 15px; border: 1px solid rgba(100, 200, 188, .32); border-radius: 15px;
+      background: rgba(8, 13, 14, .94); color: #dce5e1; text-align: center; font-size: .82rem; opacity: 0; pointer-events: none; transition: .2s;
+    }
+    #toast.visible { opacity: 1; transform: translate(-50%, 0); }
+    @media (min-width: 700px) {
+      #home-screen { padding-left: 28px; padding-right: 28px; }
+      .hero { padding-top: 45px; }
+      #game-screen { padding-left: 24px; padding-right: 24px; }
+      .round-card { grid-template-columns: 96px minmax(0, 1fr) 60px; }
+    }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="world" aria-hidden="true"></div>
+  <div class="shade" aria-hidden="true"></div>
+
+  <main id="home-screen" class="screen active">
+    <div class="home-wrap">
+      <div class="home-top">
+        <div class="eyebrow">FUGA DO<br>ABISMO</div>
+        <div class="toggle-row">
+          <button id="sound-toggle" class="toggle" type="button" aria-pressed="true">◖♪ SOM</button>
+          <button id="vibrate-toggle" class="toggle" type="button" aria-pressed="true">◉ VIBRAÇÃO</button>
+        </div>
+      </div>
+      <section class="hero">
+        <p class="hero-sub">SALVE AS ALMAS</p>
+        <h1>Unchained<span>Soul</span></h1>
+      </section>
+      <p class="intro">Você é uma alma que tomou forma de lobo astral. Atravesse os degraus do abismo, liberte os que ficaram presos — e cada alma resgatada deixa você mais rápido.</p>
+      <button id="start-button" class="main-button" type="button">INICIAR FUGA</button>
+      <div class="upload-wrap">
+        <button id="upload-button" class="upload-button" type="button">＋ Carregar personagem / animações GLB</button>
+        <input id="character-file" type="file" accept=".glb,model/gltf-binary" multiple>
+        <span class="upload-note" id="model-name">Selecione o arquivo Merged Animations ou vários GLBs de animação.</span>
+      </div>
+      <p class="version">V0.3 · ALMAS LIVRES</p>
+    </div>
+  </main>
+
+  <main id="game-screen" class="screen">
+    <div class="game-wrap">
+      <section class="panel status-card" aria-label="Status do personagem">
+        <div class="status-head">
+          <div class="avatar">🐺</div>
+          <div class="identity">
+            <h2>ALMA ASTRAL</h2>
+            <div class="subline">NÍVEL <span id="level-value">1</span> · AGILIDADE <span id="agility-value">0</span></div>
+          </div>
+          <div class="souls-pill">✧ <span id="souls-value">0</span> ALMAS</div>
+        </div>
+        <button id="game-upload-button" class="character-change" type="button">＋ Carregar ou trocar personagem / animações GLB</button>
+        <div class="stat-strip">
+          <span class="orange">◉ <b id="essence-value">2</b></span>
+          <span class="teal">♜ <b id="fragment-value">0</b> FRAGMENTOS</span>
+          <span>≋ esquiva <b id="dodge-value">0</b>% · crítico 15%</span>
+        </div>
+        <div class="bar-label"><span>♧ Vida</span><span id="health-value">90/90</span></div>
+        <div class="bar"><i id="health-fill"></i></div>
+        <div class="bar-label"><span>⚔ Experiência</span><span id="xp-value">0/50</span></div>
+        <div class="bar"><i id="xp-fill"></i></div>
+      </section>
+
+      <section class="section">
+        <h2>Fuga do abismo</h2>
+        <p>Cada guardião derrotado liberta almas, e cada alma deixa sua forma astral mais ágil.</p>
+        <div id="round-list" class="round-list"></div>
+      </section>
+
+      <section class="panel refuge">
+        <div class="refuge-head"><h2>REFÚGIO</h2><span class="agility">≋ AGILIDADE <b id="refuge-agility">0</b></span></div>
+        <p>Gaste a essência que sobrou do abismo para chegar mais longe.</p>
+        <button id="rest-button" class="action-button" type="button"><span>☾ &nbsp;Descansar</span><span class="cost">12 essência</span></button>
+        <button id="fragment-button" class="action-button" type="button"><span>♧ &nbsp;Comprar fragmento (+1 AGI)</span><span class="cost">25 essência</span></button>
+        <div class="bar" style="margin-top: 16px"><i id="refuge-health-fill"></i></div>
+      </section>
+      <button id="restart-button" class="restart" type="button">RECOMEÇAR JORNADA</button>
+    </div>
+  </main>
+
+  <section id="fight-hud" aria-label="Combate">
+    <div class="hud-row">
+      <button id="leave-fight" class="hud-exit" type="button">‹ Voltar</button>
+      <div class="hud-box">
+        <strong id="enemy-name">GUARDIÃO</strong>
+        <div class="bar"><i id="enemy-health-fill" style="background:linear-gradient(90deg,#bd2025,#f47721)"></i></div>
+      </div>
+    </div>
+  </section>
+  <div id="fight-message" role="status"></div>
+  <div id="touch-controls" aria-label="Controles do combate">
+    <div id="move-stick" aria-label="Direcional de movimento"><div id="stick-knob"></div></div>
+    <div class="fight-actions">
+      <button id="attack-button" class="attack" type="button">⚔ ATACAR</button>
+      <button id="special-button" type="button">✧ ESPECIAL</button>
+      <button id="run-button" type="button" aria-pressed="false">CORRER</button>
+    </div>
+  </div>
+  <div id="toast" role="status"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const $ = (id) => document.getElementById(id);
+    const rounds = [
+      { name: 'Sombra Faminta', kind: 'Ronda o primeiro degrau', icon: '🦇', hp: 62, attack: 9, defense: 2, souls: 3, essence: 6 },
+      { name: 'Devorador de Ecos', kind: 'Passagem selada', icon: '👹', hp: 98, attack: 13, defense: 4, souls: 5, essence: 9 },
+      { name: 'Vigia de Ossos', kind: 'Passagem selada', icon: '💀', hp: 126, attack: 17, defense: 5, souls: 8, essence: 12 },
+      { name: 'Tirano do Poço', kind: 'Passagem selada', icon: '👺', hp: 182, attack: 21, defense: 9, souls: 12, essence: 17 },
+      { name: 'Senhor das Correntes', kind: 'Passagem selada', icon: '👿', hp: 250, attack: 26, defense: 11, souls: 20, essence: 25 }
+    ];
+    const freshState = () => ({ level: 1, agility: 0, hp: 90, maxHp: 90, xp: 0, souls: 0, essence: 2, fragments: 0, cleared: [] });
+    let state;
+    try {
+      state = { ...freshState(), ...JSON.parse(localStorage.getItem('unchained-soul-state') || '{}') };
+      if (!Array.isArray(state.cleared)) state.cleared = [];
+    } catch (error) {
+      console.warn('Não foi possível ler o progresso salvo.', error);
+      state = freshState();
+    }
+    let soundEnabled = true;
+    let vibrationEnabled = true;
+    let currentRound = null;
+    let enemy = null;
+    let enemyHp = 0;
+    let enemyAttackTimer = 1.1;
+    let attackCooldown = 0;
+    let specialCooldown = 0;
+    let messageTimer = 0;
+    let movePointerId = null;
+    let audioContext = null;
+    const keys = new Set();
+    const virtualKeys = new Set();
+    const isDown = (code) => keys.has(code) || virtualKeys.has(code);
+    const playerRoot = new THREE.Group();
+    const clock = new THREE.Clock();
+    let playerModel = null;
+    let playerMixer = null;
+    let clips = [];
+    let activeAction = null;
+    let enemyBob = 0;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x080d0e);
+    scene.fog = new THREE.Fog(0x080d0e, 13, 42);
+    const camera = new THREE.PerspectiveCamera(43, innerWidth / innerHeight, .1, 100);
+    camera.position.set(0, 4.1, 9.3);
+    camera.lookAt(0, 1, 0);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    $('world').appendChild(renderer.domElement);
+
+    const hemi = new THREE.HemisphereLight(0xb9e8e4, 0x182122, 1.35);
+    scene.add(hemi);
+    const moon = new THREE.DirectionalLight(0xd7fff7, 2.4);
+    moon.position.set(-5, 10, 7);
+    scene.add(moon);
+    const ember = new THREE.PointLight(0xf16a2a, 18, 19, 2);
+    ember.position.set(4, 2.8, -4);
+    scene.add(ember);
+    const tealLight = new THREE.PointLight(0x28c5bd, 12, 17, 2);
+    tealLight.position.set(-5, 2.2, -2);
+    scene.add(tealLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(22, 72),
+      new THREE.MeshStandardMaterial({ color: 0x11191a, roughness: .88, metalness: .12 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -.08;
+    scene.add(floor);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(5.2, 5.34, 96),
+      new THREE.MeshBasicMaterial({ color: 0x1d716c, transparent: true, opacity: .56, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = -.055;
+    scene.add(ring);
+
+    const rng = (min, max) => min + Math.random() * (max - min);
+    for (let i = 0; i < 82; i++) {
+      const star = new THREE.Mesh(
+        new THREE.SphereGeometry(rng(.012, .038), 6, 6),
+        new THREE.MeshBasicMaterial({ color: Math.random() > .35 ? 0x54c5b8 : 0xe87537, transparent: true, opacity: rng(.25, .85) })
+      );
+      star.position.set(rng(-17, 17), rng(.25, 7), rng(-19, 5));
+      scene.add(star);
+    }
+
+    function makeAstralWolf() {
+      const wolf = new THREE.Group();
+      const coat = new THREE.MeshStandardMaterial({ color: 0x266d68, roughness: .58, metalness: .18, emissive: 0x062927 });
+      const lightCoat = new THREE.MeshStandardMaterial({ color: 0x61c7b9, roughness: .45, emissive: 0x145e56 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x10201f, roughness: .55 });
+      const eye = new THREE.MeshBasicMaterial({ color: 0xc3fff3 });
+      const addPart = (geometry, material, position, scale, rotation = null) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(...position);
+        mesh.scale.set(...scale);
+        if (rotation) mesh.rotation.set(...rotation);
+        wolf.add(mesh);
+        return mesh;
+      };
+      addPart(new THREE.SphereGeometry(.48, 16, 12), coat, [0, .86, 0], [.76, .68, 1.14]);
+      addPart(new THREE.SphereGeometry(.34, 14, 12), lightCoat, [0, 1.18, .62], [1, .95, .95]);
+      addPart(new THREE.ConeGeometry(.15, .55, 7), coat, [-.22, 1.63, .72], [.7, 1, .65], [0, 0, -.22]);
+      addPart(new THREE.ConeGeometry(.15, .55, 7), coat, [.22, 1.63, .72], [.7, 1, .65], [0, 0, .22]);
+      addPart(new THREE.ConeGeometry(.13, .32, 7), dark, [0, 1.12, 1.02], [1, 1, 1], [Math.PI / 2, 0, 0]);
+      addPart(new THREE.SphereGeometry(.055, 8, 8), eye, [-.14, 1.31, .91], [1, 1, .5]);
+      addPart(new THREE.SphereGeometry(.055, 8, 8), eye, [.14, 1.31, .91], [1, 1, .5]);
+      addPart(new THREE.ConeGeometry(.16, .64, 8), lightCoat, [0, .78, -.85], [.62, .7, 1], [Math.PI * .74, 0, 0]);
+      for (const x of [-.39, .39]) {
+        for (const z of [-.5, .47]) addPart(new THREE.CapsuleGeometry(.12, .43, 4, 7), coat, [x, .38, z], [1, 1, 1]);
+      }
+      return wolf;
+    }
+    const defaultWolf = makeAstralWolf();
+    playerRoot.add(defaultWolf);
+    playerRoot.position.set(0, 0, 1.8);
+    scene.add(playerRoot);
+
+    function saveState() {
+      try { localStorage.setItem('unchained-soul-state', JSON.stringify(state)); }
+      catch (error) { console.warn('Não foi possível salvar o progresso.', error); }
+    }
+
+    function renderRounds() {
+      const list = $('round-list');
+      list.replaceChildren();
+      rounds.forEach((round, index) => {
+        const open = index === 0 || state.cleared.includes(index - 1);
+        const cleared = state.cleared.includes(index);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `round-card${open ? '' : ' locked'}${cleared ? ' cleared' : ''}`;
+        button.disabled = !open;
+        const icon = document.createElement('span');
+        icon.className = 'enemy-icon';
+        icon.textContent = open ? round.icon : '♙';
+        const info = document.createElement('span');
+        info.className = 'round-info';
+        const title = document.createElement('strong');
+        title.textContent = round.name;
+        const kind = document.createElement('small');
+        kind.textContent = cleared ? 'Guardião derrotado' : open ? round.kind : 'Passagem selada';
+        const stats = document.createElement('span');
+        stats.className = 'enemy-stats';
+        for (const [value, label] of [[round.hp, 'PV'], [round.attack, 'ATQ'], [round.defense, 'DEF'], [`✧ ${round.souls}`, 'ALMAS']]) {
+          const item = document.createElement('span');
+          const number = document.createElement('b');
+          const caption = document.createElement('em');
+          number.textContent = value;
+          caption.textContent = label;
+          item.append(number, caption);
+          stats.append(item);
+        }
+        info.append(title, kind, stats);
+        const arrow = document.createElement('span');
+        arrow.className = 'round-arrow';
+        arrow.textContent = open ? '›' : '⌑';
+        button.append(icon, info, arrow);
+        if (open) button.addEventListener('click', () => beginFight(index));
+        list.append(button);
+      });
+    }
+
+    function renderState() {
+      $('level-value').textContent = state.level;
+      $('agility-value').textContent = state.agility;
+      $('refuge-agility').textContent = state.agility;
+      $('souls-value').textContent = state.souls;
+      $('essence-value').textContent = state.essence;
+      $('fragment-value').textContent = state.fragments;
+      $('dodge-value').textContent = Math.min(60, state.agility * 5);
+      $('health-value').textContent = `${Math.max(0, state.hp)}/${state.maxHp}`;
+      $('xp-value').textContent = `${state.xp}/${50 * state.level}`;
+      $('health-fill').style.width = `${Math.max(0, state.hp / state.maxHp * 100)}%`;
+      $('refuge-health-fill').style.width = `${Math.max(0, state.hp / state.maxHp * 100)}%`;
+      $('xp-fill').style.width = `${state.xp / (50 * state.level) * 100}%`;
+      $('rest-button').disabled = state.hp >= state.maxHp || state.essence < 12;
+      $('fragment-button').disabled = state.essence < 25;
+      renderRounds();
+    }
+
+    function showToast(message) {
+      $('toast').textContent = message;
+      $('toast').classList.add('visible');
+      clearTimeout(showToast.timeout);
+      showToast.timeout = setTimeout(() => $('toast').classList.remove('visible'), 2500);
+    }
+
+    function showFightMessage(message, duration = 1250) {
+      const node = $('fight-message');
+      node.textContent = message;
+      node.classList.add('show');
+      messageTimer = duration;
+    }
+
+    function sound(frequency = 260, duration = .08) {
+      if (!soundEnabled) return;
+      try {
+        audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === 'suspended') audioContext.resume();
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+        gain.gain.setValueAtTime(.055, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + duration);
+        oscillator.connect(gain).connect(audioContext.destination);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + duration);
+      } catch (error) { console.warn('Áudio indisponível neste dispositivo.', error); }
+    }
+
+    function feedback() {
+      if (vibrationEnabled && navigator.vibrate) navigator.vibrate(24);
+    }
+
+    function makeEnemy(round) {
+      const group = new THREE.Group();
+      const scale = round.hp > 150 ? 1.2 : round.hp > 90 ? 1.05 : .86;
+      const skin = new THREE.MeshStandardMaterial({ color: round.hp > 150 ? 0x733c35 : 0x343b3c, roughness: .76, metalness: .12 });
+      const emberMat = new THREE.MeshBasicMaterial({ color: 0xff7940 });
+      const body = new THREE.Mesh(new THREE.IcosahedronGeometry(.58 * scale, 1), skin);
+      body.position.y = .86 * scale;
+      body.scale.set(1, 1.2, .8);
+      group.add(body);
+      const head = new THREE.Mesh(new THREE.IcosahedronGeometry(.35 * scale, 1), skin);
+      head.position.set(0, 1.53 * scale, -.16);
+      group.add(head);
+      for (const x of [-.15, .15]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(.045 * scale, 8, 8), emberMat);
+        eye.position.set(x * scale, 1.56 * scale, .47 * scale);
+        group.add(eye);
+      }
+      for (const x of [-.38, .38]) {
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.13 * scale, .42 * scale, 3, 6), skin);
+        leg.position.set(x * scale, .35 * scale, 0);
+        group.add(leg);
+      }
+      const hornMat = new THREE.MeshStandardMaterial({ color: 0x141819, roughness: .5, metalness: .3 });
+      for (const x of [-.24, .24]) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(.11 * scale, .42 * scale, 6), hornMat);
+        horn.position.set(x * scale, 1.92 * scale, -.13);
+        horn.rotation.z = x < 0 ? -.24 : .24;
+        group.add(horn);
+      }
+      group.position.set(rng(-.65, .65), 0, -4.4);
+      scene.add(group);
+      return group;
+    }
+
+    function playClip(kind) {
+      if (!playerMixer || clips.length === 0) return;
+      const words = kind === 'attack' ? ['attack', 'slash', 'claw', 'hit', 'skill', 'combo', 'heavy', 'hammer', 'swing']
+        : kind === 'run' ? ['run', 'walk', 'move']
+          : ['idle', 'breath', 'stand'];
+      const clip = clips.find((item) => words.some((word) => item.name.toLowerCase().includes(word)))
+        || (kind === 'idle' ? clips[0] : null);
+      if (!clip) return;
+      const action = playerMixer.clipAction(clip);
+      if (activeAction === action && action.isRunning()) return;
+      if (activeAction && activeAction !== action) activeAction.fadeOut(.12);
+      action.reset().fadeIn(.12).play();
+      action.setLoop(kind === 'attack' ? THREE.LoopOnce : THREE.LoopRepeat, kind === 'attack' ? 1 : Infinity);
+      action.clampWhenFinished = kind === 'attack';
+      activeAction = action;
+    }
+
+    function disposeModel(object) {
+      object.traverse((child) => {
+        if (!child.isMesh) return;
+        child.geometry.dispose();
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((material) => {
+          for (const value of Object.values(material)) {
+            if (value?.isTexture) value.dispose();
+          }
+          material.dispose();
+        });
+        child.skeleton?.boneTexture?.dispose();
+      });
+    }
+
+    function parseGlb(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error(`Não foi possível ler ${file.name}.`));
+        reader.onload = () => {
+          new GLTFLoader().parse(reader.result, '', resolve, reject);
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function loadCharacterFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const invalid = files.filter((file) => !file.name.toLowerCase().endsWith('.glb'));
+      if (invalid.length) {
+        showToast('Escolha apenas arquivos .glb.');
+        return;
+      }
+
+      const idleIndex = files.findIndex((file) => /idle/i.test(file.name));
+      if (idleIndex > 0) files.unshift(files.splice(idleIndex, 1)[0]);
+      const loadedClips = [];
+      const clipNames = new Set();
+      const failures = [];
+      let loadedScene = false;
+
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index];
+        $('model-name').textContent = `Carregando ${index + 1}/${files.length}: ${file.name}…`;
+        try {
+          const gltf = await parseGlb(file);
+          if (!loadedScene) {
+            if (playerModel) {
+              playerRoot.remove(playerModel);
+              disposeModel(playerModel);
+            } else {
+              playerRoot.remove(defaultWolf);
+            }
+            playerModel = gltf.scene;
+            playerModel.traverse((object) => {
+              if (!object.isMesh) return;
+              object.castShadow = true;
+              object.receiveShadow = true;
+              if (object.material?.map) object.material.map.colorSpace = THREE.SRGBColorSpace;
+            });
+            const box = new THREE.Box3().setFromObject(playerModel);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const scale = 1.9 / (size.y || 1);
+            playerModel.scale.setScalar(scale);
+            playerModel.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+            playerRoot.add(playerModel);
+            loadedScene = true;
+          } else {
+            disposeModel(gltf.scene);
+          }
+
+          (gltf.animations || []).forEach((clip, clipIndex) => {
+            const originalName = clip.name.trim() || `Animação ${clipIndex + 1}`;
+            if (!clip.name || clipNames.has(originalName)) {
+              const fileLabel = file.name.replace(/\.glb$/i, '')
+                .replace(/^Meshy_AI_Animation_/i, '')
+                .replace(/_withSkin$/i, '')
+                .replace(/_/g, ' ');
+              clip.name = `${fileLabel} · ${originalName}`;
+              let suffix = 2;
+              while (clipNames.has(clip.name)) clip.name = `${fileLabel} · ${originalName} (${suffix++})`;
+            }
+            clipNames.add(clip.name);
+            loadedClips.push(clip);
+          });
+        } catch (error) {
+          console.error(`Falha ao carregar ${file.name}.`, error);
+          failures.push(file.name);
+        }
+      }
+
+      if (!loadedScene) {
+        $('model-name').textContent = 'Nenhum GLB foi carregado. Verifique os arquivos e tente novamente.';
+        showToast('Não foi possível abrir os GLBs selecionados.');
+        return;
+      }
+      playerMixer?.stopAllAction();
+      clips = loadedClips;
+      playerMixer = clips.length ? new THREE.AnimationMixer(playerModel) : null;
+      activeAction = null;
+      playClip('idle');
+      $('model-name').textContent = `${files.length - failures.length} GLB · ${clips.length} animação(ões)${failures.length ? ` · falha: ${failures.join(', ')}` : ''}`;
+      showToast(failures.length ? `Modelo carregado; ${failures.length} arquivo(s) não abriram.` : `Personagem carregado · ${clips.length} animação(ões).`);
+      sound(420, .12);
+    }
+
+    function beginFight(index) {
+      if (index > 0 && !state.cleared.includes(index - 1)) return;
+      currentRound = index;
+      const round = rounds[index];
+      if (enemy) scene.remove(enemy);
+      enemy = makeEnemy(round);
+      enemyHp = round.hp;
+      enemyAttackTimer = 1.1;
+      attackCooldown = 0;
+      specialCooldown = 0;
+      playerRoot.position.set(0, 0, 1.8);
+      playerRoot.rotation.set(0, 0, 0);
+      camera.position.set(0, 4.1, 9.3);
+      $('enemy-name').textContent = round.name.toUpperCase();
+      $('enemy-health-fill').style.width = '100%';
+      camera.position.set(0, 4.1, 9.3);
+      camera.lookAt(0, 1, 0);
+      $('game-screen').classList.remove('active');
+      $('home-screen').classList.remove('active');
+      $('fight-hud').classList.add('visible');
+      $('touch-controls').classList.add('visible');
+      $('fight-message').classList.remove('show');
+      $('attack-button').disabled = false;
+      $('special-button').disabled = false;
+      showFightMessage(`${round.name} apareceu!`, 1800);
+      sound(180, .2);
+      feedback();
+    }
+
+    function faceEnemy() {
+      if (!enemy) return;
+      const direction = new THREE.Vector3().subVectors(enemy.position, playerRoot.position);
+      playerRoot.rotation.y = Math.atan2(direction.x, direction.z);
+    }
+
+    function strike(special = false) {
+      if (!enemy || currentRound === null) return;
+      if (special && specialCooldown > 0) {
+        showFightMessage(`Especial recarregando: ${specialCooldown.toFixed(1)}s`);
+        return;
+      }
+      if (!special && attackCooldown > 0) return;
+      const distance = playerRoot.position.distanceTo(enemy.position);
+      faceEnemy();
+      if (distance > 2.2) {
+        showFightMessage('Aproxime-se do guardião para atacar.');
+        return;
+      }
+      const round = rounds[currentRound];
+      const critical = Math.random() < .15;
+      const base = Math.max(4, 9 + state.agility * 2 - round.defense);
+      const damage = Math.round(base * (special ? 2.4 : 1) * (critical ? 1.8 : 1));
+      enemyHp = Math.max(0, enemyHp - damage);
+      $('enemy-health-fill').style.width = `${enemyHp / round.hp * 100}%`;
+      attackCooldown = .58;
+      if (special) specialCooldown = 5;
+      playClip('attack');
+      sound(critical ? 560 : 350, .09);
+      feedback();
+      showFightMessage(`${critical ? 'CRÍTICO · ' : ''}-${damage} PV`);
+      enemy.position.x += playerRoot.position.x > enemy.position.x ? -.12 : .12;
+      if (enemyHp <= 0) winFight();
+    }
+
+    function enemyStrike() {
+      const round = rounds[currentRound];
+      if (!round) return;
+      if (Math.random() * 100 < Math.min(60, state.agility * 5)) {
+        showFightMessage('Esquiva perfeita!');
+        sound(620, .07);
+        return;
+      }
+      const damage = Math.max(1, round.attack - state.agility - 2);
+      state.hp = Math.max(0, state.hp - damage);
+      renderState();
+      sound(115, .16);
+      feedback();
+      showFightMessage(`Você recebeu ${damage} de dano.`);
+      if (state.hp <= 0) {
+        $('attack-button').disabled = true;
+        $('special-button').disabled = true;
+        setTimeout(() => {
+          if (currentRound === null) return;
+          currentRound = null;
+          if (enemy) scene.remove(enemy);
+          enemy = null;
+          $('fight-hud').classList.remove('visible');
+          $('touch-controls').classList.remove('visible');
+          $('game-screen').classList.add('active');
+          state.hp = Math.max(1, Math.ceil(state.maxHp * .35));
+          saveState();
+          renderState();
+          showToast('Você caiu no abismo, mas voltou ao refúgio.');
+        }, 950);
+      }
+    }
+
+    function winFight() {
+      const round = rounds[currentRound];
+      const firstClear = !state.cleared.includes(currentRound);
+      if (firstClear) {
+        state.cleared.push(currentRound);
+        state.souls += round.souls;
+        state.essence += round.essence;
+        state.xp += round.hp;
+      }
+      while (state.xp >= 50 * state.level) {
+        state.xp -= 50 * state.level;
+        state.level += 1;
+        state.maxHp += 12;
+        state.hp = Math.min(state.maxHp, state.hp + 25);
+        state.agility += 1;
+        showToast(`Nível ${state.level}! Sua forma astral ficou mais forte.`);
+      }
+      state.hp = Math.min(state.maxHp, state.hp + 18);
+      saveState();
+      renderState();
+      $('attack-button').disabled = true;
+      $('special-button').disabled = true;
+      showFightMessage(`Guardião vencido · +${round.souls} almas`, 3000);
+      sound(740, .3);
+      feedback();
+      setTimeout(() => {
+        if (currentRound === null) return;
+        currentRound = null;
+        if (enemy) scene.remove(enemy);
+        enemy = null;
+        $('fight-hud').classList.remove('visible');
+        $('touch-controls').classList.remove('visible');
+        $('game-screen').classList.add('active');
+        renderState();
+        showToast(`+${round.souls} almas · +${round.essence} essência`);
+      }, 1450);
+    }
+
+    function enterGame() {
+      $('home-screen').classList.remove('active');
+      $('game-screen').classList.add('active');
+      renderState();
+    }
+
+    $('start-button').addEventListener('click', enterGame);
+    $('upload-button').addEventListener('click', () => $('character-file').click());
+    $('game-upload-button').addEventListener('click', () => $('character-file').click());
+    $('character-file').addEventListener('change', (event) => {
+      loadCharacterFiles(event.target.files);
+      event.target.value = '';
+    });
+    $('sound-toggle').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      $('sound-toggle').setAttribute('aria-pressed', String(soundEnabled));
+      sound(440, .08);
+    });
+    $('vibrate-toggle').addEventListener('click', () => {
+      vibrationEnabled = !vibrationEnabled;
+      $('vibrate-toggle').setAttribute('aria-pressed', String(vibrationEnabled));
+      if (vibrationEnabled) feedback();
+    });
+    $('rest-button').addEventListener('click', () => {
+      if (state.essence < 12 || state.hp >= state.maxHp) return;
+      state.essence -= 12;
+      state.hp = state.maxHp;
+      saveState();
+      renderState();
+      showToast('Você descansou e recuperou toda a vida.');
+    });
+    $('fragment-button').addEventListener('click', () => {
+      if (state.essence < 25) return;
+      state.essence -= 25;
+      state.fragments += 1;
+      state.agility += 1;
+      saveState();
+      renderState();
+      showToast('Fragmento absorvido · +1 agilidade!');
+    });
+    $('restart-button').addEventListener('click', () => {
+      if (!confirm('Recomeçar a jornada? Todo o progresso salvo será apagado.')) return;
+      state = freshState();
+      saveState();
+      renderState();
+      showToast('Sua jornada começou novamente.');
+    });
+    $('leave-fight').addEventListener('click', () => {
+      currentRound = null;
+      if (enemy) scene.remove(enemy);
+      enemy = null;
+      if (state.hp <= 0) state.hp = Math.max(1, Math.ceil(state.maxHp * .35));
+      saveState();
+      keys.clear();
+      virtualKeys.clear();
+      $('fight-hud').classList.remove('visible');
+      $('touch-controls').classList.remove('visible');
+      $('game-screen').classList.add('active');
+      renderState();
+    });
+    $('attack-button').addEventListener('pointerdown', (event) => { event.preventDefault(); strike(false); });
+    $('special-button').addEventListener('pointerdown', (event) => { event.preventDefault(); strike(true); });
+    $('run-button').addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      $('run-button').setPointerCapture(event.pointerId);
+      virtualKeys.add('ShiftLeft');
+      $('run-button').setAttribute('aria-pressed', 'true');
+    });
+    const releaseRun = () => {
+      virtualKeys.delete('ShiftLeft');
+      $('run-button').setAttribute('aria-pressed', 'false');
+    };
+    $('run-button').addEventListener('pointerup', releaseRun);
+    $('run-button').addEventListener('pointercancel', releaseRun);
+
+    const stick = $('move-stick');
+    const knob = $('stick-knob');
+    function clearStick() {
+      for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) virtualKeys.delete(code);
+      knob.style.transform = 'translate(-50%, -50%)';
+    }
+    function updateStick(event) {
+      const rect = stick.getBoundingClientRect();
+      const radius = rect.width * .35;
+      const dx = event.clientX - rect.left - rect.width / 2;
+      const dy = event.clientY - rect.top - rect.height / 2;
+      const distance = Math.hypot(dx, dy);
+      const scale = distance > radius ? radius / distance : 1;
+      const x = dx * scale;
+      const y = dy * scale;
+      knob.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+      for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) virtualKeys.delete(code);
+      if (y < -radius * .23) virtualKeys.add('KeyW');
+      if (y > radius * .23) virtualKeys.add('KeyS');
+      if (x < -radius * .23) virtualKeys.add('KeyA');
+      if (x > radius * .23) virtualKeys.add('KeyD');
+    }
+    stick.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      movePointerId = event.pointerId;
+      stick.setPointerCapture(event.pointerId);
+      updateStick(event);
+    });
+    stick.addEventListener('pointermove', (event) => {
+      if (event.pointerId === movePointerId) updateStick(event);
+    });
+    for (const eventName of ['pointerup', 'pointercancel']) {
+      stick.addEventListener(eventName, (event) => {
+        if (event.pointerId !== movePointerId) return;
+        movePointerId = null;
+        clearStick();
+      });
+    }
+    window.addEventListener('keydown', (event) => {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
+      keys.add(event.code);
+      if (event.repeat) return;
+      if (['KeyO', 'KeyL', 'KeyK', 'Semicolon'].includes(event.code)) {
+        strike(event.shiftKey || keys.has('Space'));
+      }
+    });
+    window.addEventListener('keyup', (event) => keys.delete(event.code));
+    window.addEventListener('blur', () => {
+      keys.clear();
+      virtualKeys.clear();
+      clearStick();
+      releaseRun();
+    });
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), .05);
+      if (playerMixer) playerMixer.update(dt);
+      if (messageTimer > 0) {
+        messageTimer -= dt * 1000;
+        if (messageTimer <= 0) $('fight-message').classList.remove('show');
+      }
+      attackCooldown = Math.max(0, attackCooldown - dt);
+      specialCooldown = Math.max(0, specialCooldown - dt);
+      $('special-button').textContent = specialCooldown > 0 ? `✧ ${specialCooldown.toFixed(1)}s` : '✧ ESPECIAL';
+
+      if (currentRound !== null && enemy) {
+        const cameraForward = new THREE.Vector3();
+        camera.getWorldDirection(cameraForward);
+        cameraForward.y = 0;
+        if (cameraForward.lengthSq() > .0001) cameraForward.normalize();
+        const cameraRight = new THREE.Vector3().crossVectors(cameraForward, camera.up).normalize();
+        const direction = new THREE.Vector3();
+        if (isDown('KeyW') || isDown('ArrowUp')) direction.add(cameraForward);
+        if (isDown('KeyS') || isDown('ArrowDown')) direction.sub(cameraForward);
+        if (isDown('KeyD') || isDown('ArrowRight')) direction.add(cameraRight);
+        if (isDown('KeyA') || isDown('ArrowLeft')) direction.sub(cameraRight);
+        if (direction.lengthSq() > .001) {
+          direction.normalize();
+          const oldX = playerRoot.position.x;
+          const oldZ = playerRoot.position.z;
+          const speed = isDown('ShiftLeft') || isDown('ShiftRight') ? 5.5 : 3.2;
+          playerRoot.position.addScaledVector(direction, speed * dt);
+          playerRoot.position.x = THREE.MathUtils.clamp(playerRoot.position.x, -7, 7);
+          playerRoot.position.z = THREE.MathUtils.clamp(playerRoot.position.z, -6.5, 5);
+          playerRoot.rotation.y = Math.atan2(direction.x, direction.z);
+          camera.position.x += playerRoot.position.x - oldX;
+          camera.position.z += playerRoot.position.z - oldZ;
+          playClip('run');
+        } else if (activeAction && activeAction.isRunning() && clips.some((clip) => /run|walk|move/i.test(clip.name))) {
+          playClip('idle');
+        }
+        const distance = playerRoot.position.distanceTo(enemy.position);
+        if (distance < 2.15) {
+          enemyAttackTimer -= dt;
+          if (enemyAttackTimer <= 0 && state.hp > 0) {
+            enemyAttackTimer = 1.55;
+            enemyStrike();
+          }
+        } else {
+          enemyAttackTimer = Math.min(enemyAttackTimer, .4);
+        }
+        enemyBob += dt;
+        enemy.position.y = Math.sin(enemyBob * 2.1) * .075;
+        enemy.rotation.y = Math.sin(enemyBob * .6) * .1;
+      } else {
+        playerRoot.position.x = Math.sin(performance.now() * .00035) * .14;
+        playerRoot.position.z = 1.8 + Math.sin(performance.now() * .0005) * .08;
+        playerRoot.rotation.y = Math.sin(performance.now() * .0004) * .08;
+      }
+      renderer.render(scene, camera);
+    }
+
+    renderState();
+    animate();
+  </script>
+</body>
+</html>
